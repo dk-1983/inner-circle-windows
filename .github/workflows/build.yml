@@ -1,0 +1,22 @@
+name: Windows desktop
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - name: Fetch SHA-256 checkout
+        shell: pwsh
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+          git fetch --depth=1 origin "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { exit 1 }
+          git checkout --detach FETCH_HEAD
+      - run: node build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InnerCircle-windows-x64
+          path: bin/*
+          if-no-files-found: error

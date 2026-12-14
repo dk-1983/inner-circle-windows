@@ -1,0 +1,183 @@
+using System;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+[assembly: System.Reflection.AssemblyVersion("2026.12.1.0")]
+[assembly: System.Reflection.AssemblyProduct("Inner Circle")]
+
+internal sealed class InnerWindow : Form {
+    readonly bool ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
+    readonly TextBox address = new TextBox();
+    readonly Button connect = new Button();
+    readonly Button change = new Button();
+    readonly Label feedback = new Label();
+    readonly Panel card = new Panel();
+    readonly Panel header = new Panel();
+    readonly string root;
+    readonly bool smoke;
+    WebView2 web;
+
+    [STAThread]
+    static int Main(string[] args) {
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        bool test = args.Length == 1 && args[0] == "--smoke-test";
+        string path = test ? Path.Combine(Path.GetTempPath(), "InnerSmoke-" + Guid.NewGuid())
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InnerCircle", "Desktop");
+        using (var window = new InnerWindow(path, test)) Application.Run(window);
+        return Environment.ExitCode;
+    }
+
+    InnerWindow(string path, bool test) {
+        root = path;
+        smoke = test;
+        Text = "Inner Circle  ·  2026.12.1";
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        StartPosition = FormStartPosition.CenterScreen;
+        Size = new Size(1160,820);
+        MinimumSize = new Size(540,480);
+        Font = new Font("Segoe UI", 11);
+        BackColor = Color.FromArgb(25,26,30);
+        ForeColor = Color.WhiteSmoke;
+        card.Size = new Size(460,340);
+        card.BackColor = Color.FromArgb(35,36,41);
+        var title = new Label {Text = "Inner Circle", Font = new Font(Font.FontFamily,21,FontStyle.Bold)};
+        title.SetBounds(75,28,345,48);
+        var logo = new PictureBox {Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.CenterImage};
+        logo.SetBounds(28,27,42,48);
+        var prompt = new Label {Text = ru ? "Адрес сервера" : "Server address"};
+        prompt.SetBounds(32,98,396,28);
+        address.AccessibleName = prompt.Text;
+        address.SetBounds(32,129,396,36);
+        address.Font = new Font(Font.FontFamily,14);
+        address.BackColor = BackColor;
+        address.ForeColor = ForeColor;
+        address.Text = "ic.4vrs.store";
+        feedback.SetBounds(32,235,396,92);
+        Feedback.Show(feedback, Notice.Trust, ru);
+        connect.Text = ru ? "Подключиться" : "Connect";
+        connect.SetBounds(32,175,396,46);
+        connect.FlatStyle = FlatStyle.Flat;
+        connect.BackColor = Color.FromArgb(183,191,255);
+        connect.ForeColor = BackColor;
+        connect.Click += delegate { OpenServer(); };
+        card.Controls.AddRange(new Control[]{address,connect,title,logo,prompt,feedback});
+        Controls.Add(card);
+        Resize += delegate { CenterCard(); };
+        CenterCard();
+        AcceptButton = connect;
+        header.Height = 40;
+        header.Dock = DockStyle.Top;
+        change.Text = ru ? "Сменить сервер" : "Change server";
+        change.Dock = DockStyle.Right;
+        change.Width = 180;
+        change.FlatStyle = FlatStyle.Flat;
+        change.FlatAppearance.BorderSize = 0;
+        change.Click += delegate {
+            if (MessageBox.Show(this, ru ? "Закрыть окно чатов? Звонок прервётся. Сохранённый вход останется на устройстве."
+                : "Close chats? This ends calls and keeps remembered sessions on this device.",
+                "Inner Circle", MessageBoxButtons.OKCancel) == DialogResult.OK) Reset(Notice.Trust);
+        };
+        header.Controls.Add(change);
+        Controls.Add(header);
+        header.Visible = false;
+        try {
+            string file = Path.Combine(root,"server.txt");
+            if (File.Exists(file)) address.Text = Origin.Parse(File.ReadAllText(file)) ?? address.Text;
+        } catch (IOException) { Feedback.Show(feedback, Notice.Profile, ru); }
+          catch (UnauthorizedAccessException) { Feedback.Show(feedback, Notice.Profile, ru); }
+        Shown += delegate {
+            address.Focus();
+            address.SelectAll();
+            if (smoke) {
+                Environment.ExitCode = 1;
+                Opacity = 0;
+                var timer = new Timer { Interval = 30000 };
+                timer.Tick += delegate { timer.Stop(); Close(); };
+                timer.Start();
+                OpenServer();
+            }
+        };
+    }
+
+    void CenterCard() {
+        card.Location = new Point((ClientSize.Width-card.Width)/2,(ClientSize.Height-card.Height)/2);
+    }
+
+    void Reset(Notice notice) {
+        var old = web;
+        web = null;
+        if (old != null) old.Dispose();
+        Text = "Inner Circle  ·  2026.12.1";
+        header.Visible = false;
+        card.Visible = connect.Enabled = address.Enabled = true;
+        AcceptButton = connect;
+        Feedback.Show(feedback,notice,ru);
+        address.Focus();
+        if (smoke) Close();
+    }
+
+    async void OpenServer() {
+        if (web != null) return;
+        string origin = Origin.Parse(address.Text);
+        if (origin == null) { Feedback.Show(feedback,Notice.InvalidServer,ru); return; }
+        address.Enabled = connect.Enabled = false;
+        AcceptButton = null;
+        Feedback.Show(feedback,Notice.Connecting,ru);
+        var view = new WebView2 { Dock = DockStyle.Fill, Visible = false, DefaultBackgroundColor = BackColor };
+        web = view;
+        Controls.Add(view);
+        view.BringToFront();
+        try {
+            var environment = await CoreWebView2Environment.CreateAsync(null,Path.Combine(root,Origin.Profile(origin)));
+            if (view != web || IsDisposed) return;
+            await view.EnsureCoreWebView2Async(environment);
+            if (view != web || IsDisposed) return;
+            var core = view.CoreWebView2;
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.IsWebMessageEnabled = false;
+            core.Settings.IsPasswordAutosaveEnabled = false;
+            core.Settings.IsGeneralAutofillEnabled = false;
+            core.Settings.AreDevToolsEnabled = false;
+            core.NewWindowRequested += (s,e) => e.Handled = true;
+            core.PermissionRequested += (s,e) => {
+                if (!Origin.Allows(origin,e.Uri)) e.State = CoreWebView2PermissionState.Deny;
+            };
+            bool blocked = false;
+            core.NavigationStarting += (s,e) => {
+                blocked = !Origin.Allows(origin,e.Uri);
+                if (blocked) e.Cancel = true;
+            };
+            core.NavigationCompleted += async (s,e) => {
+                if (web != view || IsDisposed) return;
+                if (!e.IsSuccess || e.HttpStatusCode >= 400) {
+                    if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled && !blocked) return;
+                    if (!view.Visible) Reset(blocked ? Notice.Blocked : Notice.Offline);
+                    return;
+                }
+                if (!Origin.Allows(origin,core.Source)) { Reset(Notice.Blocked); return; }
+                if (smoke) {
+                    try {
+                        var result = await core.ExecuteScriptAsync("!!(document.getElementById('chat-contacts') && window.crypto.subtle && window.indexedDB)");
+                        if (result == "true") Environment.ExitCode = 0;
+                    } catch (Exception) { Environment.ExitCode = 1; }
+                    Close();
+                    return;
+                }
+                if (view.Visible) return;
+                try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
+                catch (IOException) { Reset(Notice.Profile); return; }
+                catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.1";
+                card.Visible = false;
+                header.Visible = view.Visible = true;
+                view.Focus();
+            };
+            core.Navigate(origin + "/");
+        } catch (Exception) { if (view == web && !IsDisposed) Reset(Notice.Runtime); }
+    }
+}

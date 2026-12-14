@@ -1,0 +1,23 @@
+using System;
+class OriginTests {
+    static int index;
+    static void Check(bool ok) {
+        index++;
+        if (!ok) throw new Exception("Origin policy failed at " + index);
+    }
+    static void Main() {
+        string origin = Origin.Parse(" HTTPS://INNER.example:443/ ");
+        Check(origin == "https://inner.example");
+        Check(Origin.Parse("inner.example") == origin);
+        Check(Origin.Allows(Origin.Parse("[::1]:8443"), "https://[::1]:8443/"));
+        foreach (string value in new[]{"", "http://inner.example","inner.example:0","a:65536",
+             "a:","a//","a/a/..","a?","a#pair=x","https://user@a","a%20b","a b","file:///tmp"})
+            Check(Origin.Parse(value) == null);
+        Check(Origin.Allows(origin, origin + "/#pair=example"));
+        foreach (string value in new[]{"http://inner.example","https://user@inner.example",
+            origin + ".other.example",origin + ":8080","file:///etc","javascript:void(0)"})
+            Check(!Origin.Allows(origin, value));
+        Check(Origin.Profile(origin) != Origin.Profile(origin + ":8443"));
+        Console.WriteLine("Origin and profile checks passed");
+    }
+}

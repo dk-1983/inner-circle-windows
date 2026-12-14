@@ -1,0 +1,26 @@
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {copyFileSync, existsSync, mkdirSync, readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+const run = (exe,...args) => execFileSync(exe,args,{stdio:'inherit'});
+const csc = join(process.env.WINDIR,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');
+for (const dir of ['packages','bin','obj']) mkdirSync(dir,{recursive:true});
+const version = '1.0.4370.26';
+const pkg = 'packages/webview.zip';
+if (!existsSync(pkg)) run('curl.exe','-fsSLo',pkg,
+    'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/'+version+'/microsoft.web.webview2.'+version+'.nupkg');
+if (createHash('sha256').update(readFileSync(pkg)).digest('hex') !==
+    '1c0dacac84b70109b3fd42f90c53a0ba942abc3a87590d7a4e0ccd86e4a06cf4')
+    throw Error('Unexpected WebView2 checksum');
+run('tar.exe','-xf',pkg,'-C','packages');
+const libs = ['Core','WinForms'].map(name=>'Microsoft.Web.WebView2.'+name+'.dll');
+for (const lib of libs) copyFileSync('packages/lib/net462/'+lib,'bin/'+lib);
+copyFileSync('packages/runtimes/win-x64/native/WebView2Loader.dll','bin/WebView2Loader.dll');
+const flags = ['/nologo','/platform:x64','/optimize+','/codepage:65001'];
+run(csc,...flags,'/out:obj\\OriginTests.exe','Origin.cs',join('tests','OriginTests.cs'));
+run('obj/OriginTests.exe');
+run(csc,...flags,'/target:winexe','/out:bin\\InnerCircle.exe','/win32icon:InnerCircle.ico',
+    ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Feedback.cs');
+for (const name of ['LICENSE','NOTICE']) copyFileSync('packages/'+name+'.txt','bin/WebView2-'+name+'.txt');
