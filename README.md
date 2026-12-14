@@ -8,6 +8,8 @@ Extract the entire portable archive and launch **InnerCircle.exe**. Keep the DLL
 
 The server supplies executable web content. Verify its address before entering credentials. Each HTTPS origin has its own persistent WebView2 profile in `%LOCALAPPDATA%\InnerCircle\Desktop`. The launcher stores the last server address. The web client stores device keys and manages remembered sign-ins. Changing servers closes calls and preserves that profile. Sign out in Inner before switching on shared computers. Clearing the profile can remove keys required for chat history.
 
+For a single download, use the **x64.exe** attached to the [Windows preview](https://github.com/dk-1983/inner-circle-windows/releases/tag/windows-2026.12.1-test.1). It unpacks the same client and WebView2 libraries into a fresh temporary directory on each launch and cleans up on exit. The persistent profile stays in LocalAppData. The build creates this launcher in `obj/InnerCircle-Portable.exe`. The same smoke check works with the launcher.
+
 ## Build and verification
 
 Run `node build.mjs` with Node.js 22+ on Windows x64. The build downloads a pinned WebView2 SDK from NuGet, verifies SHA-256, runs origin and profile tests and writes the portable files to `bin`. The .NET Framework compiler, curl and tar must be available.

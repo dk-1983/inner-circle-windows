@@ -24,3 +24,7 @@ run('obj/OriginTests.exe');
 run(csc,...flags,'/target:winexe','/out:bin\\InnerCircle.exe','/win32icon:InnerCircle.ico',
     ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Feedback.cs');
 for (const name of ['LICENSE','NOTICE']) copyFileSync('packages/'+name+'.txt','bin/WebView2-'+name+'.txt');
+run('powershell.exe','-NoProfile','-NonInteractive','-Command',
+    "Compress-Archive -Path bin/*.exe,bin/*.dll,bin/WebView2-*.txt -DestinationPath obj/Client.zip -Force");
+run(csc,...flags,'/target:winexe','/out:obj\\InnerCircle-Portable.exe','/win32icon:InnerCircle.ico',
+    '/reference:System.IO.Compression.dll','/resource:obj\\Client.zip,Client.zip','Portable.cs');
