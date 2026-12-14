@@ -1,3 +1,5 @@
+![Inner Circle for Windows by 4vrs](pictures/inner-circle-windows.png)
+
 # Inner Circle for Windows
 
 Version 2026.12.1 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
