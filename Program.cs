@@ -6,12 +6,13 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: System.Reflection.AssemblyVersion("2026.12.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2026.12.2.0")]
 [assembly: System.Reflection.AssemblyProduct("Inner Circle")]
 
 internal sealed class InnerWindow : Form {
     readonly bool ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
     readonly TextBox address = new TextBox();
+    readonly Button recovery = new Button();
     readonly Button connect = new Button();
     readonly Button change = new Button();
     readonly Label feedback = new Label();
@@ -35,7 +36,7 @@ internal sealed class InnerWindow : Form {
     InnerWindow(string path, bool test) {
         root = path;
         smoke = test;
-        Text = "Inner Circle  ·  2026.12.1";
+        Text = "Inner Circle  ·  2026.12.2";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1160,820);
@@ -60,12 +61,16 @@ internal sealed class InnerWindow : Form {
         feedback.SetBounds(32,235,396,92);
         Feedback.Show(feedback, Notice.Trust, ru);
         connect.Text = ru ? "Подключиться" : "Connect";
-        connect.SetBounds(32,175,396,46);
+        connect.SetBounds(32,175,190,46);
+        recovery.SetBounds(232,175,196,46);
+        recovery.FlatStyle = FlatStyle.Flat;
+        recovery.Text = ru ? "Забыли пароль?" : "Forgot password?";
+        recovery.Click += delegate { OpenServer(true); };
         connect.FlatStyle = FlatStyle.Flat;
         connect.BackColor = Color.FromArgb(183,191,255);
         connect.ForeColor = BackColor;
         connect.Click += delegate { OpenServer(); };
-        card.Controls.AddRange(new Control[]{address,connect,title,logo,prompt,feedback});
+        card.Controls.AddRange(new Control[]{address,connect,recovery,title,logo,prompt,feedback});
         Controls.Add(card);
         Resize += delegate { CenterCard(); };
         CenterCard();
@@ -112,20 +117,20 @@ internal sealed class InnerWindow : Form {
         var old = web;
         web = null;
         if (old != null) old.Dispose();
-        Text = "Inner Circle  ·  2026.12.1";
+        Text = "Inner Circle  ·  2026.12.2";
         header.Visible = false;
-        card.Visible = connect.Enabled = address.Enabled = true;
+        card.Visible = recovery.Enabled = connect.Enabled = address.Enabled = true;
         AcceptButton = connect;
         Feedback.Show(feedback,notice,ru);
         address.Focus();
         if (smoke) Close();
     }
 
-    async void OpenServer() {
+    async void OpenServer(bool recover = false) {
         if (web != null) return;
         string origin = Origin.Parse(address.Text);
         if (origin == null) { Feedback.Show(feedback,Notice.InvalidServer,ru); return; }
-        address.Enabled = connect.Enabled = false;
+        address.Enabled = recovery.Enabled = connect.Enabled = false;
         AcceptButton = null;
         Feedback.Show(feedback,Notice.Connecting,ru);
         var view = new WebView2 { Dock = DockStyle.Fill, Visible = false, DefaultBackgroundColor = BackColor };
@@ -172,12 +177,12 @@ internal sealed class InnerWindow : Form {
                 try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
                 catch (IOException) { Reset(Notice.Profile); return; }
                 catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
-                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.1";
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.2";
                 card.Visible = false;
                 header.Visible = view.Visible = true;
                 view.Focus();
             };
-            core.Navigate(origin + "/");
+            core.Navigate(origin + (recover ? "/?recover" : "/"));
         } catch (Exception) { if (view == web && !IsDisposed) Reset(Notice.Runtime); }
     }
 }
