@@ -6,7 +6,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: System.Reflection.AssemblyVersion("2026.12.2.0")]
+[assembly: System.Reflection.AssemblyVersion("2026.12.3.0")]
 [assembly: System.Reflection.AssemblyProduct("Inner Circle")]
 
 internal sealed class InnerWindow : Form {
@@ -36,7 +36,7 @@ internal sealed class InnerWindow : Form {
     InnerWindow(string path, bool test) {
         root = path;
         smoke = test;
-        Text = "Inner Circle  ·  2026.12.2";
+        Text = "Inner Circle  ·  2026.12.3";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1160,820);
@@ -117,7 +117,7 @@ internal sealed class InnerWindow : Form {
         var old = web;
         web = null;
         if (old != null) old.Dispose();
-        Text = "Inner Circle  ·  2026.12.2";
+        Text = "Inner Circle  ·  2026.12.3";
         header.Visible = false;
         card.Visible = recovery.Enabled = connect.Enabled = address.Enabled = true;
         AcceptButton = connect;
@@ -143,6 +143,8 @@ internal sealed class InnerWindow : Form {
             await view.EnsureCoreWebView2Async(environment);
             if (view != web || IsDisposed) return;
             var core = view.CoreWebView2;
+            // Routing hint only. The server independently verifies mobile proofs.
+            core.Settings.UserAgent += " InnerCircleWindows/1";
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.IsWebMessageEnabled = false;
             core.Settings.IsPasswordAutosaveEnabled = false;
@@ -177,7 +179,7 @@ internal sealed class InnerWindow : Form {
                 try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
                 catch (IOException) { Reset(Notice.Profile); return; }
                 catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
-                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.2";
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.3";
                 card.Visible = false;
                 header.Visible = view.Visible = true;
                 view.Focus();

@@ -2,7 +2,9 @@
 
 # Inner Circle for Windows
 
-Version 2026.12.2 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
+Version 2026.12.3 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
+
+Windows is a linked client under the mobile-primary policy. Approve sign-in on your phone. The existing per-server browser profile is reused. When migrating, keep this profile until you have opened older messages on the phone. The Windows marker is for UI guidance only and confers no authority. Test that first mobile enrollment cannot be started here, then approve a Windows login on the phone and verify message history.
 
 Extract the entire portable archive and launch **InnerCircle.exe**. Keep the DLLs and notices alongside it. The preview is unsigned. Enter your trusted HTTPS server and choose Connect. The launcher follows the Windows language (Russian or English). The server provides the language selector, authentication, chat interface, calls and device approval.
 

@@ -18,5 +18,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: InnerCircle-windows-x64
-          path: bin/*
+          path: |
+            bin/*
+            obj/InnerCircle-Portable.exe
           if-no-files-found: error
