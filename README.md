@@ -2,7 +2,7 @@
 
 # Inner Circle for Windows
 
-Version 2026.12.3 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
+Version 2026.12.4 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
 
 Windows is a linked client under the mobile-primary policy. Approve sign-in on your phone. The existing per-server browser profile is reused. When migrating, keep this profile until you have opened older messages on the phone. The Windows marker is for UI guidance only and confers no authority. Test that first mobile enrollment cannot be started here, then approve a Windows login on the phone and verify message history.
 
@@ -27,3 +27,9 @@ Exit code zero confirms the Inner page at https://ic.4vrs.store loaded with Web 
 ## Password recovery
 
 Choose **Forgot password?** after checking the server address. The selected server opens its recovery form inside the app. Request a link by verified email, enter a code from a verified phone, or paste a recovery link from the administrator. After saving, sign in again. This requires a server with the recovery interface (2026.12.5 or later). To test, cancel once, then complete a reset on a test account and verify that the password field is empty and the new password works.
+
+## Desktop alerts
+
+Use Settings → Enable notifications with server 2026.12.9 or later. A test alert should appear. New calls and messages use the Inner event stream while the app is running, including when minimized. Closing the app stops delivery. Check Windows notification settings and Do not disturb if the test is silent. The per-account preference is stored in the existing WebView2 profile. Keep the profile when upgrading the executable.
+
+Only fixed localized event types from the selected HTTPS origin can trigger a system tray balloon. No message content, login, phone number, chat IDs or credentials cross this bridge. To verify, enable alerts, minimize the app and send a message from another account. Check that clicking the notification restores the window, then disable alerts and check that delivery stops.

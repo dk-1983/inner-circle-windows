@@ -19,7 +19,7 @@ const libs = ['Core','WinForms'].map(name=>'Microsoft.Web.WebView2.'+name+'.dll'
 for (const lib of libs) copyFileSync('packages/lib/net462/'+lib,'bin/'+lib);
 copyFileSync('packages/runtimes/win-x64/native/WebView2Loader.dll','bin/WebView2Loader.dll');
 const flags = ['/nologo','/platform:x64','/optimize+','/codepage:65001'];
-run(csc,...flags,'/out:obj\\OriginTests.exe','Origin.cs',join('tests','OriginTests.cs'));
+run(csc,...flags,'/out:obj\\OriginTests.exe','Origin.cs','Feedback.cs',join('tests','OriginTests.cs'));
 run('obj/OriginTests.exe');
 run(csc,...flags,'/target:winexe','/out:bin\\InnerCircle.exe','/win32icon:InnerCircle.ico',
     ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Feedback.cs');

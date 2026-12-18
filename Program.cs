@@ -6,7 +6,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: System.Reflection.AssemblyVersion("2026.12.3.0")]
+[assembly: System.Reflection.AssemblyVersion("2026.12.4.0")]
 [assembly: System.Reflection.AssemblyProduct("Inner Circle")]
 
 internal sealed class InnerWindow : Form {
@@ -36,7 +36,7 @@ internal sealed class InnerWindow : Form {
     InnerWindow(string path, bool test) {
         root = path;
         smoke = test;
-        Text = "Inner Circle  ·  2026.12.3";
+        Text = "Inner Circle  ·  2026.12.4";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1160,820);
@@ -113,11 +113,23 @@ internal sealed class InnerWindow : Form {
         card.Location = new Point((ClientSize.Width-card.Width)/2,(ClientSize.Height-card.Height)/2);
     }
 
+    NotifyIcon alerts;
+    void StopAlerts() {
+        if (alerts == null) return;
+        alerts.Visible = false;
+        alerts.Dispose();
+        alerts = null;
+    }
+    protected override void OnFormClosed(FormClosedEventArgs e) {
+        StopAlerts();
+        base.OnFormClosed(e);
+    }
     void Reset(Notice notice) {
+        StopAlerts();
         var old = web;
         web = null;
         if (old != null) old.Dispose();
-        Text = "Inner Circle  ·  2026.12.3";
+        Text = "Inner Circle  ·  2026.12.4";
         header.Visible = false;
         card.Visible = recovery.Enabled = connect.Enabled = address.Enabled = true;
         AcceptButton = connect;
@@ -144,9 +156,32 @@ internal sealed class InnerWindow : Form {
             if (view != web || IsDisposed) return;
             var core = view.CoreWebView2;
             // Routing hint only. The server independently verifies mobile proofs.
-            core.Settings.UserAgent += " InnerCircleWindows/1";
+            core.Settings.UserAgent += " InnerCircleWindows/2";
             core.Settings.AreHostObjectsAllowed = false;
-            core.Settings.IsWebMessageEnabled = false;
+            core.Settings.IsWebMessageEnabled = true;
+            core.WebMessageReceived += (s,e) => {
+                if (web != view || IsDisposed || !Origin.Allows(origin,e.Source)
+                    || !Origin.Allows(origin,core.Source)) return;
+                string message;
+                try { message = e.TryGetWebMessageAsString(); }
+                catch (ArgumentException) { return; }
+                if (message == "inner:off") { StopAlerts(); return; }
+                string text = Feedback.Alert(message);
+                if (text == null) return;
+                if (smoke) {
+                    if (message == "inner:test:en") Environment.ExitCode = 0;
+                    Close();
+                    return;
+                }
+                if (alerts == null) {
+                    alerts = new NotifyIcon {Icon = Icon, Text = "Inner Circle", Visible = true};
+                    alerts.BalloonTipClicked += (sender,args) => {
+                        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                        Activate();
+                    };
+                }
+                alerts.ShowBalloonTip(5000, "Inner Circle", text, ToolTipIcon.Info);
+            };
             core.Settings.IsPasswordAutosaveEnabled = false;
             core.Settings.IsGeneralAutofillEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
@@ -170,7 +205,10 @@ internal sealed class InnerWindow : Form {
                 if (smoke) {
                     try {
                         var result = await core.ExecuteScriptAsync("!!(document.getElementById('chat-contacts') && window.crypto.subtle && window.indexedDB)");
-                        if (result == "true") Environment.ExitCode = 0;
+                        if (result == "true") {
+                            await core.ExecuteScriptAsync("window.chrome.webview.postMessage('inner:test:en')");
+                            return;
+                        }
                     } catch (Exception) { Environment.ExitCode = 1; }
                     Close();
                     return;
@@ -179,7 +217,7 @@ internal sealed class InnerWindow : Form {
                 try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
                 catch (IOException) { Reset(Notice.Profile); return; }
                 catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
-                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.3";
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.4";
                 card.Visible = false;
                 header.Visible = view.Visible = true;
                 view.Focus();

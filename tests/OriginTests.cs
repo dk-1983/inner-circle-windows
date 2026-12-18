@@ -18,6 +18,11 @@ class OriginTests {
             origin + ".other.example",origin + ":8080","file:///etc","javascript:void(0)"})
             Check(!Origin.Allows(origin, value));
         Check(Origin.Profile(origin) != Origin.Profile(origin + ":8443"));
-        Console.WriteLine("Origin and profile checks passed");
+        Check(Feedback.Alert("inner:test:en") != null);
+        Check(Feedback.Alert("inner:call:ru") != null);
+        Check(Feedback.Alert("inner:message:ru") != null);
+        Check(Feedback.Alert("inner:message:ru:arbitrary") == null);
+        Check(Feedback.Alert(null) == null);
+        Console.WriteLine("Origin, alerts and profile checks passed");
     }
 }

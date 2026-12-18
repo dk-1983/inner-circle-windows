@@ -3,6 +3,18 @@ using System.Windows.Forms;
 
 internal enum Notice { Trust, InvalidServer, Connecting, Offline, Runtime, Blocked, Profile }
 internal static class Feedback {
+    // Whitelist the whole message. Never render server-supplied text in Windows.
+    internal static string Alert(string message) {
+        switch (message) {
+        case "inner:test:ru": return "Уведомления Inner Circle включены.";
+        case "inner:test:en": return "Inner Circle notifications are on.";
+        case "inner:message:ru": return "Новое сообщение";
+        case "inner:message:en": return "New message";
+        case "inner:call:ru": return "Входящий звонок";
+        case "inner:call:en": return "Incoming call";
+        default: return null;
+        }
+    }
     internal static void Show(Label target, Notice code, bool ru) {
         string en, local;
         switch (code) {

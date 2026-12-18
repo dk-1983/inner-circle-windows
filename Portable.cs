@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using System.Globalization;
 using System.Collections.Generic;
 
-[assembly: AssemblyVersion("2026.12.3.0")]
+[assembly: AssemblyVersion("2026.12.4.0")]
 [assembly: AssemblyProduct("Inner Circle for Windows")]
 
 internal static class Portable {
