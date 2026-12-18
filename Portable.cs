@@ -7,13 +7,14 @@ using System.Windows.Forms;
 using System.Globalization;
 using System.Collections.Generic;
 
-[assembly: AssemblyVersion("2026.12.4.0")]
+[assembly: AssemblyVersion("2026.12.5.0")]
 [assembly: AssemblyProduct("Inner Circle for Windows")]
 
 internal static class Portable {
     [STAThread]
     static int Main(string[] args) {
         bool smoke = args.Length == 1 && args[0] == "--smoke-test";
+        bool checkDpi = args.Length == 1 && args[0] == "--check-dpi";
         string folder = Path.Combine(Path.GetTempPath(), "InnerCircle-" + Guid.NewGuid().ToString("N"));
         var files = new List<string>();
         try {
@@ -33,14 +34,14 @@ internal static class Portable {
             }
             var start = new ProcessStartInfo(Path.Combine(folder,"InnerCircle.exe")) {
                 WorkingDirectory = folder, UseShellExecute = false,
-                Arguments = smoke ? "--smoke-test" : ""
+                Arguments = checkDpi ? "--check-dpi" : smoke ? "--smoke-test" : ""
             };
             using (var child = Process.Start(start)) {
                 child.WaitForExit();
                 return child.ExitCode;
             }
         } catch (Exception) {
-            if (!smoke) MessageBox.Show(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru"
+            if (!smoke && !checkDpi) MessageBox.Show(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru"
                 ? "Не удалось открыть приложение. Распакуйте ZIP из этого выпуска и запустите InnerCircle.exe."
                 : "Unable to open the app. Extract the ZIP from this release and run InnerCircle.exe.",
                 "Inner Circle",MessageBoxButtons.OK,MessageBoxIcon.Error);

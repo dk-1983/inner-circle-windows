@@ -6,7 +6,8 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: System.Reflection.AssemblyVersion("2026.12.4.0")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+[assembly: System.Reflection.AssemblyVersion("2026.12.5.0")]
 [assembly: System.Reflection.AssemblyProduct("Inner Circle")]
 
 internal sealed class InnerWindow : Form {
@@ -26,6 +27,7 @@ internal sealed class InnerWindow : Form {
     static int Main(string[] args) {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        if (args.Length == 1 && args[0] == "--check-dpi") return DpiCheck.Run();
         bool test = args.Length == 1 && args[0] == "--smoke-test";
         string path = test ? Path.Combine(Path.GetTempPath(), "InnerSmoke-" + Guid.NewGuid())
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InnerCircle", "Desktop");
@@ -33,12 +35,15 @@ internal sealed class InnerWindow : Form {
         return Environment.ExitCode;
     }
 
-    InnerWindow(string path, bool test) {
+    internal InnerWindow(string path, bool test) {
         root = path;
         smoke = test;
-        Text = "Inner Circle  ·  2026.12.4";
+        Text = "Inner Circle  ·  2026.12.5";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
+        SuspendLayout();
+        AutoScaleDimensions = new SizeF(96,96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         Size = new Size(1160,820);
         MinimumSize = new Size(540,480);
         Font = new Font("Segoe UI", 11);
@@ -90,12 +95,16 @@ internal sealed class InnerWindow : Form {
         header.Controls.Add(change);
         Controls.Add(header);
         header.Visible = false;
+        ResumeLayout(true);
+        CenterCard();
         try {
             string file = Path.Combine(root,"server.txt");
             if (File.Exists(file)) address.Text = Origin.Parse(File.ReadAllText(file)) ?? address.Text;
         } catch (IOException) { Feedback.Show(feedback, Notice.Profile, ru); }
           catch (UnauthorizedAccessException) { Feedback.Show(feedback, Notice.Profile, ru); }
         Shown += delegate {
+            var area = Screen.FromControl(this).WorkingArea;
+            if (Width > area.Width || Height > area.Height) WindowState = FormWindowState.Maximized;
             address.Focus();
             address.SelectAll();
             if (smoke) {
@@ -129,8 +138,9 @@ internal sealed class InnerWindow : Form {
         var old = web;
         web = null;
         if (old != null) old.Dispose();
-        Text = "Inner Circle  ·  2026.12.4";
+        Text = "Inner Circle  ·  2026.12.5";
         header.Visible = false;
+        CenterCard();
         card.Visible = recovery.Enabled = connect.Enabled = address.Enabled = true;
         AcceptButton = connect;
         Feedback.Show(feedback,notice,ru);
@@ -217,7 +227,7 @@ internal sealed class InnerWindow : Form {
                 try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
                 catch (IOException) { Reset(Notice.Profile); return; }
                 catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
-                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.4";
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.5";
                 card.Visible = false;
                 header.Visible = view.Visible = true;
                 view.Focus();

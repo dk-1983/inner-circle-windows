@@ -2,11 +2,11 @@
 
 # Inner Circle for Windows
 
-Version 2026.12.4 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
+Version 2026.12.5 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
 
 Windows is a linked client under the mobile-primary policy. Approve sign-in on your phone. The existing per-server browser profile is reused. When migrating, keep this profile until you have opened older messages on the phone. The Windows marker is for UI guidance only and confers no authority. Test that first mobile enrollment cannot be started here, then approve a Windows login on the phone and verify message history.
 
-Extract the entire portable archive and launch **InnerCircle.exe**. Keep the DLLs and notices alongside it. The preview is unsigned. Enter your trusted HTTPS server and choose Connect. The launcher follows the Windows language (Russian or English). The server provides the language selector, authentication, chat interface, calls and device approval.
+Extract the entire portable archive and launch **InnerCircle.exe**. Keep InnerCircle.exe.config, the DLLs and notices alongside it. The standalone EXE bundles these files. Windows Forms uses PerMonitorV2 on supported Windows versions so each display uses its own DPI. The build checks both executables with --check-dpi without opening a session. To verify visually, move the window between displays at 100% and 150% and check the sign-in form and Devices after resizing. The preview is unsigned. Enter your trusted HTTPS server and choose Connect. The launcher follows the Windows language (Russian or English). The server provides the language selector, authentication, chat interface, calls and device approval.
 
 The server supplies executable web content. Verify its address before entering credentials. Each HTTPS origin has its own persistent WebView2 profile in `%LOCALAPPDATA%\InnerCircle\Desktop`. The launcher stores the last server address. The web client stores device keys and manages remembered sign-ins. Changing servers closes calls and preserves that profile. Sign out in Inner before switching on shared computers. Clearing the profile can remove keys required for chat history.
 

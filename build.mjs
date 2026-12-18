@@ -17,14 +17,18 @@ if (createHash('sha256').update(readFileSync(pkg)).digest('hex') !==
 run('tar.exe','-xf',pkg,'-C','packages');
 const libs = ['Core','WinForms'].map(name=>'Microsoft.Web.WebView2.'+name+'.dll');
 for (const lib of libs) copyFileSync('packages/lib/net462/'+lib,'bin/'+lib);
+copyFileSync('app.config','bin/InnerCircle.exe.config');
 copyFileSync('packages/runtimes/win-x64/native/WebView2Loader.dll','bin/WebView2Loader.dll');
 const flags = ['/nologo','/platform:x64','/optimize+','/codepage:65001'];
 run(csc,...flags,'/out:obj\\OriginTests.exe','Origin.cs','Feedback.cs',join('tests','OriginTests.cs'));
 run('obj/OriginTests.exe');
-run(csc,...flags,'/target:winexe','/out:bin\\InnerCircle.exe','/win32icon:InnerCircle.ico',
-    ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Feedback.cs');
+run(csc,...flags,'/target:winexe','/win32manifest:app.manifest','/out:bin\\InnerCircle.exe','/win32icon:InnerCircle.ico',
+    ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Feedback.cs',join('tests','DpiCheck.cs'));
 for (const name of ['LICENSE','NOTICE']) copyFileSync('packages/'+name+'.txt','bin/WebView2-'+name+'.txt');
 run('powershell.exe','-NoProfile','-NonInteractive','-Command',
-    "Compress-Archive -Path bin/*.exe,bin/*.dll,bin/WebView2-*.txt -DestinationPath obj/Client.zip -Force");
+    "Compress-Archive -Path bin/*.exe,bin/*.config,bin/*.dll,bin/WebView2-*.txt -DestinationPath obj/Client.zip -Force");
 run(csc,...flags,'/target:winexe','/out:obj\\InnerCircle-Portable.exe','/win32icon:InnerCircle.ico',
     '/reference:System.IO.Compression.dll','/resource:obj\\Client.zip,Client.zip','Portable.cs');
+
+run('bin/InnerCircle.exe','--check-dpi');
+run('obj/InnerCircle-Portable.exe','--check-dpi');
