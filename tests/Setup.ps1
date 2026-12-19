@@ -11,9 +11,10 @@ function Get-StartupEntry {
 }
 if ((Test-Path -LiteralPath $dir) -or (Get-StartupEntry)) { throw 'Profile not empty' }
 function Invoke-Installer([string]$Path, [string[]]$Extra = @()) {
-    $flags = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') + $Extra
+    $log = Join-Path $env:RUNNER_TEMP 'InnerSetup.log'
+    $flags = @("/LOG=`"$log`"",'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER') + $Extra
     $process = Start-Process -FilePath $Path -ArgumentList $flags -Wait -PassThru -WindowStyle Hidden
-    if ($process.ExitCode -ne 0) { throw "Setup failed $($process.ExitCode)" }
+    if ($process.ExitCode -ne 0) { Get-Content -LiteralPath $log -Tail 22; throw "Setup failed $($process.ExitCode)" }
 }
 
 $setup = (Resolve-Path 'obj\InnerCircle-Setup-x64.exe').Path
