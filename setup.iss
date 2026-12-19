@@ -31,7 +31,8 @@ english.OpenClient=Open Inner Circle
 russian.OpenClient=Открыть Inner Circle
 
 [Tasks]
-Name: "startup"; Description: "{cm:StartOnLogin}"
+Name: "startup"; Description: "{cm:StartOnLogin}"; Check: DefaultStartup
+Name: "startup"; Description: "{cm:StartOnLogin}"; Check: not DefaultStartup; Flags: unchecked
 
 [Files]
 Source: "bin\InnerCircle.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -52,9 +53,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\InnerCircle.exe"; Description: "{cm:OpenClient}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-procedure InitializeWizard;
+function DefaultStartup: Boolean;
 begin
-  if FileExists(ExpandConstant('{localappdata}\Programs\Inner Circle\InnerCircle.exe')) and
-     not RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'InnerCircle') then
-    WizardSelectTasks('!startup');
+  Result := not FileExists(ExpandConstant('{localappdata}\Programs\Inner Circle\InnerCircle.exe')) or
+    RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'InnerCircle');
 end;
