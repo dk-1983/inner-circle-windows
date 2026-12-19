@@ -2,6 +2,8 @@
 
 # Inner Circle for Windows
 
+Both executables embed the Inner Circle mark in 11 sizes from 16 to 256 pixels. The build checks each icon frame. Check the taskbar and notification area at 100%, 125%, 150% and 200% scaling.
+
 Version 2026.12.5 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
 
 Windows is a linked client under the mobile-primary policy. Approve sign-in on your phone. The existing per-server browser profile is reused. When migrating, keep this profile until you have opened older messages on the phone. The Windows marker is for UI guidance only and confers no authority. Test that first mobile enrollment cannot be started here, then approve a Windows login on the phone and verify message history.

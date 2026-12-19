@@ -5,6 +5,20 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const run = (exe,...args) => execFileSync(exe,args,{stdio:'inherit'});
+const icon = readFileSync('InnerCircle.ico');
+const sizes = new Set();
+for (let i = 0; i < icon.readUInt16LE(4); i++) {
+    const entry = 6 + 16 * i;
+    const size = icon[entry] || 256;
+    const start = icon.readUInt32LE(entry + 12);
+    if (start + icon.readUInt32LE(entry + 8) > icon.length ||
+        icon.toString('ascii', start + 1, start + 4) !== 'PNG' ||
+        icon.readUInt32BE(start + 16) !== size || icon.readUInt32BE(start + 20) !== size)
+        throw new Error('Invalid InnerCircle.ico frame');
+    sizes.add(size);
+}
+for (const size of [16,20,24,28,32,40,48,64,96,128,256])
+    if (!sizes.has(size)) throw new Error('Missing icon size ' + size);
 const csc = join(process.env.WINDIR,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');
 for (const dir of ['packages','bin','obj']) mkdirSync(dir,{recursive:true});
 const version = '1.0.4370.26';
