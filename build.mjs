@@ -37,12 +37,23 @@ const flags = ['/nologo','/platform:x64','/optimize+','/codepage:65001'];
 run(csc,...flags,'/out:obj\\OriginTests.exe','Origin.cs','Feedback.cs',join('tests','OriginTests.cs'));
 run('obj/OriginTests.exe');
 run(csc,...flags,'/target:winexe','/win32manifest:app.manifest','/out:bin\\InnerCircle.exe','/win32icon:InnerCircle.ico',
-    ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Feedback.cs',join('tests','DpiCheck.cs'));
+    ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Tray.cs','Feedback.cs',join('tests','TrayCheck.cs'),join('tests','DpiCheck.cs'));
 for (const name of ['LICENSE','NOTICE']) copyFileSync('packages/'+name+'.txt','bin/WebView2-'+name+'.txt');
 run('powershell.exe','-NoProfile','-NonInteractive','-Command',
     "Compress-Archive -Path bin/*.exe,bin/*.config,bin/*.dll,bin/WebView2-*.txt -DestinationPath obj/Client.zip -Force");
 run(csc,...flags,'/target:winexe','/out:obj\\InnerCircle-Portable.exe','/win32icon:InnerCircle.ico',
     '/reference:System.IO.Compression.dll','/resource:obj\\Client.zip,Client.zip','Portable.cs');
 
+run('bin/InnerCircle.exe','--check-tray');
 run('bin/InnerCircle.exe','--check-dpi');
 run('obj/InnerCircle-Portable.exe','--check-dpi');
+
+const compiler = 'packages/tools/ISCC.exe';
+const inno = 'packages/inno.zip';
+if (!existsSync(inno)) run('curl.exe','-fsSLo',inno,
+    'https://api.nuget.org/v3-flatcontainer/tools.innosetup/6.7.3/tools.innosetup.6.7.3.nupkg');
+if (createHash('sha256').update(readFileSync(inno)).digest('hex') !==
+    'f780898e402ff80612cc8d9fcb8c6e02932bd1cb4c900ffdaa31f9341cfb49f4')
+    throw Error('Unexpected Inno Setup checksum');
+run('tar.exe','-xf',inno,'-C','packages','tools');
+run(compiler,'/Q','setup.iss');

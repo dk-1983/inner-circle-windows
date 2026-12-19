@@ -7,10 +7,10 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2026.12.5.0")]
+[assembly: System.Reflection.AssemblyVersion("2026.12.6.0")]
 [assembly: System.Reflection.AssemblyProduct("Inner Circle")]
 
-internal sealed class InnerWindow : Form {
+internal sealed partial class InnerWindow : Form {
     readonly bool ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
     readonly TextBox address = new TextBox();
     readonly Button recovery = new Button();
@@ -28,17 +28,39 @@ internal sealed class InnerWindow : Form {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         if (args.Length == 1 && args[0] == "--check-dpi") return DpiCheck.Run();
+        if (args.Length == 1 && args[0] == "--check-tray") return CheckTray();
+        bool silent = args.Length == 1 && args[0] == "--background";
         bool test = args.Length == 1 && args[0] == "--smoke-test";
         string path = test ? Path.Combine(Path.GetTempPath(), "InnerSmoke-" + Guid.NewGuid())
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InnerCircle", "Desktop");
-        using (var window = new InnerWindow(path, test)) Application.Run(window);
+        if (test) {
+            using (var window = new InnerWindow(path, true)) Application.Run(window);
+            return Environment.ExitCode;
+        }
+        bool first;
+        string name = @"Local\InnerCircle.Desktop." + System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+        using (var wake = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, name, out first)) {
+            if (!first) {
+                if (!silent) wake.Set();
+                return 0;
+            }
+            using (var window = new InnerWindow(path, false, silent)) {
+                var handle = window.Handle;
+                var registration = System.Threading.ThreadPool.RegisterWaitForSingleObject(wake, delegate {
+                    try { window.BeginInvoke(new Action(window.RestoreWindow)); }
+                    catch (InvalidOperationException) { /* Already closing. */ }
+                }, null, -1, false);
+                try { Application.Run(window); }
+                finally { registration.Unregister(null); }
+            }
+        }
         return Environment.ExitCode;
     }
 
-    internal InnerWindow(string path, bool test) {
+    internal InnerWindow(string path, bool test, bool silent = false) {
         root = path;
         smoke = test;
-        Text = "Inner Circle  ·  2026.12.5";
+        Text = "Inner Circle  ·  2026.12.6";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         SuspendLayout();
@@ -99,10 +121,28 @@ internal sealed class InnerWindow : Form {
         CenterCard();
         try {
             string file = Path.Combine(root,"server.txt");
-            if (File.Exists(file)) address.Text = Origin.Parse(File.ReadAllText(file)) ?? address.Text;
+            if (File.Exists(file)) {
+                string saved = Origin.Parse(File.ReadAllText(file));
+                rememberServer = saved != null;
+                if (rememberServer) address.Text = saved;
+            }
         } catch (IOException) { Feedback.Show(feedback, Notice.Profile, ru); }
           catch (UnauthorizedAccessException) { Feedback.Show(feedback, Notice.Profile, ru); }
+        if (!smoke) {
+            StartTray();
+            background = silent;
+            if (background) { ShowInTaskbar = false; Opacity = 0; }
+        }
+        Resize += delegate {
+            if (WindowState != FormWindowState.Minimized)
+                maximized = WindowState == FormWindowState.Maximized;
+        };
         Shown += delegate {
+            if (background) {
+                Hide();
+                if (rememberServer) OpenServer();
+                return;
+            }
             var area = Screen.FromControl(this).WorkingArea;
             if (Width > area.Width || Height > area.Height) WindowState = FormWindowState.Maximized;
             address.Focus();
@@ -113,6 +153,7 @@ internal sealed class InnerWindow : Form {
                 var timer = new Timer { Interval = 30000 };
                 timer.Tick += delegate { timer.Stop(); Close(); };
                 timer.Start();
+                Hide();
                 OpenServer();
             }
         };
@@ -122,23 +163,13 @@ internal sealed class InnerWindow : Form {
         card.Location = new Point((ClientSize.Width-card.Width)/2,(ClientSize.Height-card.Height)/2);
     }
 
-    NotifyIcon alerts;
-    void StopAlerts() {
-        if (alerts == null) return;
-        alerts.Visible = false;
-        alerts.Dispose();
-        alerts = null;
-    }
-    protected override void OnFormClosed(FormClosedEventArgs e) {
-        StopAlerts();
-        base.OnFormClosed(e);
-    }
     void Reset(Notice notice) {
-        StopAlerts();
+        loaded = false;
+        if (background && notice == Notice.Offline) reconnect.Start();
         var old = web;
         web = null;
         if (old != null) old.Dispose();
-        Text = "Inner Circle  ·  2026.12.5";
+        Text = "Inner Circle  ·  2026.12.6";
         header.Visible = false;
         CenterCard();
         card.Visible = recovery.Enabled = connect.Enabled = address.Enabled = true;
@@ -175,7 +206,7 @@ internal sealed class InnerWindow : Form {
                 string message;
                 try { message = e.TryGetWebMessageAsString(); }
                 catch (ArgumentException) { return; }
-                if (message == "inner:off") { StopAlerts(); return; }
+                if (message == "inner:off") return;
                 string text = Feedback.Alert(message);
                 if (text == null) return;
                 if (smoke) {
@@ -183,13 +214,7 @@ internal sealed class InnerWindow : Form {
                     Close();
                     return;
                 }
-                if (alerts == null) {
-                    alerts = new NotifyIcon {Icon = Icon, Text = "Inner Circle", Visible = true};
-                    alerts.BalloonTipClicked += (sender,args) => {
-                        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-                        Activate();
-                    };
-                }
+                if (alerts == null) return;
                 alerts.ShowBalloonTip(5000, "Inner Circle", text, ToolTipIcon.Info);
             };
             core.Settings.IsPasswordAutosaveEnabled = false;
@@ -208,7 +233,7 @@ internal sealed class InnerWindow : Form {
                 if (web != view || IsDisposed) return;
                 if (!e.IsSuccess || e.HttpStatusCode >= 400) {
                     if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled && !blocked) return;
-                    if (!view.Visible) Reset(blocked ? Notice.Blocked : Notice.Offline);
+                    if (!loaded) Reset(blocked ? Notice.Blocked : Notice.Offline);
                     return;
                 }
                 if (!Origin.Allows(origin,core.Source)) { Reset(Notice.Blocked); return; }
@@ -223,13 +248,13 @@ internal sealed class InnerWindow : Form {
                     Close();
                     return;
                 }
-                if (view.Visible) return;
+                if (loaded) return;
                 try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
                 catch (IOException) { Reset(Notice.Profile); return; }
                 catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
-                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.5";
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.6";
                 card.Visible = false;
-                header.Visible = view.Visible = true;
+                loaded = header.Visible = view.Visible = true;
                 view.Focus();
             };
             core.Navigate(origin + (recover ? "/?recover" : "/"));

@@ -15,6 +15,11 @@ internal static class Feedback {
         default: return null;
         }
     }
+    // Warning in the tray, code desktop.preferences.
+    internal static string PreferenceError(bool ru) {
+        return ru ? "Не удалось изменить настройку. Проверьте права профиля Windows."
+            : "Could not update the setting. Check your Windows profile permissions.";
+    }
     internal static void Show(Label target, Notice code, bool ru) {
         string en, local;
         switch (code) {
