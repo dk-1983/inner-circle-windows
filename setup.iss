@@ -54,7 +54,7 @@ Filename: "{app}\InnerCircle.exe"; Description: "{cm:OpenClient}"; Flags: nowait
 [Code]
 procedure InitializeWizard;
 begin
-  if FileExists(ExpandConstant('{app}\InnerCircle.exe')) and
+  if FileExists(ExpandConstant('{localappdata}\Programs\Inner Circle\InnerCircle.exe')) and
      not RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'InnerCircle') then
     WizardSelectTasks('!startup');
 end;
