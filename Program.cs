@@ -164,6 +164,7 @@ internal sealed partial class InnerWindow : Form {
     }
 
     void Reset(Notice notice) {
+        ApplyTheme("inner:theme:dark");
         loaded = false;
         if (background && notice == Notice.Offline) reconnect.Start();
         var old = web;
@@ -206,11 +207,11 @@ internal sealed partial class InnerWindow : Form {
                 string message;
                 try { message = e.TryGetWebMessageAsString(); }
                 catch (ArgumentException) { return; }
-                if (message == "inner:off") return;
+                if (message == "inner:off" || ApplyTheme(message)) return;
                 string text = Feedback.Alert(message);
                 if (text == null) return;
                 if (smoke) {
-                    if (message == "inner:test:en") Environment.ExitCode = 0;
+                    if (message == "inner:test:en" && currentTheme == "inner:theme:green") Environment.ExitCode = 0;
                     Close();
                     return;
                 }
@@ -237,10 +238,14 @@ internal sealed partial class InnerWindow : Form {
                     return;
                 }
                 if (!Origin.Allows(origin,core.Source)) { Reset(Notice.Blocked); return; }
+                try { await core.ExecuteScriptAsync(ObserveTheme); }
+                catch (Exception) { if (smoke) Close(); }
+                if (view != web || IsDisposed) return;
                 if (smoke) {
                     try {
                         var result = await core.ExecuteScriptAsync("!!(document.getElementById('chat-contacts') && window.crypto.subtle && window.indexedDB)");
                         if (result == "true") {
+                            await core.ExecuteScriptAsync("document.documentElement.dataset.theme='green'");
                             await core.ExecuteScriptAsync("window.chrome.webview.postMessage('inner:test:en')");
                             return;
                         }

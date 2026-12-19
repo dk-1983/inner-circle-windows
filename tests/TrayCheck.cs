@@ -13,6 +13,12 @@ internal sealed partial class InnerWindow {
                         if (window.Visible || window.web != null || !window.alerts.Visible) return;
                         window.RestoreWindow();
                         if (!window.Visible || !window.ShowInTaskbar || window.Opacity != 1) return;
+                        foreach (var name in new[]{"light","green","dark"}) {
+                            if (!window.ApplyTheme("inner:theme:" + name)) return;
+                            if (window.change.BackColor != window.header.BackColor ||
+                                window.change.ForeColor == window.change.BackColor) return;
+                        }
+                        if (window.ApplyTheme("inner:theme:unknown")) return;
                         window.closeToTray = true;
                         window.Close();
                         if (window.Visible || window.IsDisposed || !window.alerts.Visible) return;

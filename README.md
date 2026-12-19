@@ -14,6 +14,8 @@ The server supplies executable web content. Verify its address before entering c
 
 For a single download, use the **x64.exe** attached to the [Windows preview](https://github.com/dk-1983/inner-circle-windows/releases). It unpacks the same client and WebView2 libraries into a fresh temporary directory on each launch and cleans up on exit. The persistent profile stays in LocalAppData. The build creates this launcher in `obj/InnerCircle-Portable.exe`. The same smoke check works with the launcher.
 
+The Change server bar follows the server’s light, dark or green theme immediately. The native title bar uses the same palette where Windows supports custom caption colors. Windows high contrast takes priority. Switch between all three themes and restore the window from the tray to check the selected colors.
+
 ## Windows setup and tray
 
 Download **InnerCircle-Setup-x64.exe** for a per-user installation. Exit any running copy from the tray before updating. Setup creates a Start menu shortcut and selects **Start Inner Circle in the notification area when I sign in to Windows** on first install. Clear it to opt out. The installed client also offers this switch in the tray. Windows Startup Apps can independently block automatic launch. Portable copies do not register for startup.
