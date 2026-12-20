@@ -3,7 +3,8 @@ using System.Windows.Forms;
 
 internal enum Notice { Trust, InvalidServer, Connecting, Offline, Runtime, Blocked, Profile }
 internal static class Feedback {
-    // Whitelist the whole message. Never render server-supplied text in Windows.
+    internal static string CloseAlert(bool ru) { return ru ? "Закрыть уведомление" : "Dismiss notification"; }
+    // Older servers only use fixed localized events.
     internal static string Alert(string message) {
         switch (message) {
         case "inner:test:ru": return "Уведомления Inner Circle включены.";

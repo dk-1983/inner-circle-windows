@@ -4,7 +4,7 @@
 
 Both executables embed the Inner Circle mark in 11 sizes from 16 to 256 pixels. The build checks each icon frame. Check the taskbar and notification area at 100%, 125%, 150% and 200% scaling.
 
-Version 2026.12.6 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
+Version 2026.12.7 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime
 
 Windows is a linked client under the mobile-primary policy. Approve sign-in on your phone. The existing per-server browser profile is reused. When migrating, keep this profile until you have opened older messages on the phone. The Windows marker is for UI guidance only and confers no authority. Test that first mobile enrollment cannot be started here, then approve a Windows login on the phone and verify message history.
 
@@ -46,4 +46,4 @@ Choose **Forgot password?** after checking the server address. The selected serv
 
 Use Settings → Enable notifications with server 2026.12.9 or later. A test alert should appear. New calls and messages use the Inner event stream while the app is running, including when minimized. Using Exit in the tray stops delivery. Check Windows notification settings and Do not disturb if the test is silent. The per-account preference is stored in the existing WebView2 profile. Keep the profile when upgrading the executable.
 
-Only fixed localized event types from the selected HTTPS origin can trigger a system tray balloon. No message content, login, phone number, chat IDs or credentials cross this bridge. To verify, enable alerts, minimize the app and send a message from another account. Check that clicking the notification restores the window, then disable alerts and check that delivery stops.
+With frontend 2026.12.8 the selected HTTPS page can show at most three temporary, non-activating cards. Settings → Notification preview controls what is visible on this computer. Sender and type are shown by default. Choose private to hide names and photos, or full to display message previews and filenames. Anyone looking at the screen can see full previews, including codes. The app does not save previews or avatars to disk. Clicking a card returns its short-lived random identifier to the current page to open the corresponding conversation. No session token, key, or chat ID is needed by the card. Older servers use generic tray alerts. Run --check-card, then verify minimized delivery, click, dismiss, logout and account switching.

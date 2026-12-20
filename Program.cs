@@ -7,7 +7,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2026.12.6.0")]
+[assembly: System.Reflection.AssemblyVersion("2026.12.7.0")]
 [assembly: System.Reflection.AssemblyProduct("Inner Circle")]
 
 internal sealed partial class InnerWindow : Form {
@@ -27,6 +27,7 @@ internal sealed partial class InnerWindow : Form {
     static int Main(string[] args) {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        if (args.Length == 1 && args[0] == "--check-card") return CardCheck.Run();
         if (args.Length == 1 && args[0] == "--check-dpi") return DpiCheck.Run();
         if (args.Length == 1 && args[0] == "--check-tray") return CheckTray();
         bool silent = args.Length == 1 && args[0] == "--background";
@@ -60,7 +61,7 @@ internal sealed partial class InnerWindow : Form {
     internal InnerWindow(string path, bool test, bool silent = false) {
         root = path;
         smoke = test;
-        Text = "Inner Circle  ·  2026.12.6";
+        Text = "Inner Circle  ·  2026.12.7";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         SuspendLayout();
@@ -168,9 +169,10 @@ internal sealed partial class InnerWindow : Form {
         loaded = false;
         if (background && notice == Notice.Offline) reconnect.Start();
         var old = web;
+        ClearCards();
         web = null;
         if (old != null) old.Dispose();
-        Text = "Inner Circle  ·  2026.12.6";
+        Text = "Inner Circle  ·  2026.12.7";
         header.Visible = false;
         CenterCard();
         card.Visible = recovery.Enabled = connect.Enabled = address.Enabled = true;
@@ -198,7 +200,7 @@ internal sealed partial class InnerWindow : Form {
             if (view != web || IsDisposed) return;
             var core = view.CoreWebView2;
             // Routing hint only. The server independently verifies mobile proofs.
-            core.Settings.UserAgent += " InnerCircleWindows/2";
+            core.Settings.UserAgent += " InnerCircleWindows/2 InnerCircleCards/1";
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.IsWebMessageEnabled = true;
             core.WebMessageReceived += (s,e) => {
@@ -207,7 +209,7 @@ internal sealed partial class InnerWindow : Form {
                 string message;
                 try { message = e.TryGetWebMessageAsString(); }
                 catch (ArgumentException) { return; }
-                if (message == "inner:off" || ApplyTheme(message)) return;
+                if (message == null || DesktopMessage(message) || ApplyTheme(message)) return;
                 string text = Feedback.Alert(message);
                 if (text == null) return;
                 if (smoke) {
@@ -229,6 +231,7 @@ internal sealed partial class InnerWindow : Form {
             core.NavigationStarting += (s,e) => {
                 blocked = !Origin.Allows(origin,e.Uri);
                 if (blocked) e.Cancel = true;
+                else ClearCards();
             };
             core.NavigationCompleted += async (s,e) => {
                 if (web != view || IsDisposed) return;
@@ -257,7 +260,7 @@ internal sealed partial class InnerWindow : Form {
                 try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
                 catch (IOException) { Reset(Notice.Profile); return; }
                 catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
-                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.6";
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.7";
                 card.Visible = false;
                 loaded = header.Visible = view.Visible = true;
                 view.Focus();

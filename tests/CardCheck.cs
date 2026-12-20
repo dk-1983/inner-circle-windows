@@ -1,0 +1,28 @@
+using System;
+using System.Drawing;
+using System.IO;
+internal static class CardCheck {
+    internal static int Run() {
+        var key=Guid.NewGuid().ToString();
+        string value="inner:card\n"+key+"\nmessage\nАлексей Волков\nФайл · Проект.pdf\n";
+        var paper=Color.FromArgb(35,36,40);
+        using (var icon=Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath)) {
+            if(DesktopCard.Parse(value+"invalid",paper,Color.White,icon,true,96)!=null ||
+               DesktopCard.Parse(value.Replace(key,"bad"),paper,Color.White,icon,true,96)!=null ||
+               DesktopCard.Parse(value.Replace("Файл","bad\nname"),paper,Color.White,icon,true,96)!=null)return 1;
+            string preview=Environment.GetEnvironmentVariable("IC_PREVIEW");
+            if(preview!=null && File.Exists(Path.Combine(preview,"test-avatar.png")))
+                value=value.Replace("Алексей Волков","Inner Bot")+Convert.ToBase64String(File.ReadAllBytes(Path.Combine(preview,"test-avatar.png")));
+            foreach(int dpi in new[]{96,144,192})
+            using(var card=DesktopCard.Parse(value,paper,Color.White,icon,true,dpi)) {
+                if(card==null || card.Key!=key || card.Width!=354*dpi/96)return 2;
+                using(var bitmap=new Bitmap(card.Width,card.Height)){
+                    card.DrawToBitmap(bitmap,card.ClientRectangle);
+                    string dest=Environment.GetEnvironmentVariable("IC_PREVIEW");
+                    if(dest!=null && dpi==144)bitmap.Save(Path.Combine(dest,"windows-card.png"),System.Drawing.Imaging.ImageFormat.Png);
+                }
+            }
+        }
+        return 0;
+    }
+}

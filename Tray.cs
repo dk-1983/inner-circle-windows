@@ -53,7 +53,14 @@ internal sealed partial class InnerWindow {
         return item;
     }
 
+    void SessionChanged(object sender, Microsoft.Win32.SessionSwitchEventArgs args) {
+        if (!IsHandleCreated || IsDisposed) return;
+        try { BeginInvoke(new Action(ClearCards)); }
+        catch (InvalidOperationException) { }
+    }
+
     void StartTray() {
+        Microsoft.Win32.SystemEvents.SessionSwitch += SessionChanged;
         tray = new ContextMenuStrip();
         alerts = new NotifyIcon {Icon = Icon, Text = "Inner Circle", ContextMenuStrip = tray};
         tray.Items.Add(ru ? "Открыть Inner Circle" : "Open Inner Circle", null, delegate { RestoreWindow(); });
@@ -95,6 +102,8 @@ internal sealed partial class InnerWindow {
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e) {
+        ClearCards();
+        Microsoft.Win32.SystemEvents.SessionSwitch -= SessionChanged;
         reconnect.Dispose();
         if (alerts != null) {
             alerts.Visible = false;
