@@ -239,8 +239,7 @@ internal sealed partial class InnerWindow : Form {
             core.NavigationStarting += (s,e) => {
                 blocked = !Origin.Allows(origin,e.Uri);
                 if (blocked) e.Cancel = true;
-                else SetPip(false);
-                else ClearCards();
+                else { SetPip(false); ClearCards(); }
             };
             core.NavigationCompleted += async (s,e) => {
                 if (web != view || IsDisposed) return;
