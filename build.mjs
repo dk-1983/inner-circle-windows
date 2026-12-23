@@ -37,7 +37,7 @@ const flags = ['/nologo','/platform:x64','/optimize+','/codepage:65001'];
 run(csc,...flags,'/out:obj\\OriginTests.exe','Origin.cs','Feedback.cs',join('tests','OriginTests.cs'));
 run('obj/OriginTests.exe');
 run(csc,...flags,'/target:winexe','/win32manifest:app.manifest','/out:bin\\InnerCircle.exe','/win32icon:InnerCircle.ico',
-    ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','Tray.cs','DesktopCard.cs',join('tests','CardCheck.cs'),'Theme.cs','Feedback.cs',join('tests','TrayCheck.cs'),join('tests','DpiCheck.cs'));
+    ...libs.map(lib=>'/reference:'+join('bin',lib)),'Origin.cs','Program.cs','CallPip.cs','Tray.cs','DesktopCard.cs',join('tests','CardCheck.cs'),'Theme.cs','Feedback.cs',join('tests','TrayCheck.cs'),join('tests','DpiCheck.cs'));
 for (const name of ['LICENSE','NOTICE']) copyFileSync('packages/'+name+'.txt','bin/WebView2-'+name+'.txt');
 run('powershell.exe','-NoProfile','-NonInteractive','-Command',
     "Compress-Archive -Path bin/*.exe,bin/*.config,bin/*.dll,bin/WebView2-*.txt -DestinationPath obj/Client.zip -Force");

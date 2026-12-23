@@ -134,7 +134,9 @@ internal sealed partial class InnerWindow : Form {
             background = silent;
             if (background) { ShowInTaskbar = false; Opacity = 0; }
         }
+        VisibleChanged += delegate { UpdatePip(); };
         Resize += delegate {
+            UpdatePip();
             if (WindowState != FormWindowState.Minimized)
                 maximized = WindowState == FormWindowState.Maximized;
         };
@@ -166,6 +168,7 @@ internal sealed partial class InnerWindow : Form {
 
     void Reset(Notice notice) {
         ApplyTheme("inner:theme:dark");
+        SetPip(false);
         loaded = false;
         if (background && notice == Notice.Offline) reconnect.Start();
         var old = web;
@@ -209,6 +212,10 @@ internal sealed partial class InnerWindow : Form {
                 string message;
                 try { message = e.TryGetWebMessageAsString(); }
                 catch (ArgumentException) { return; }
+                if (message == "inner:pip:on" || message == "inner:pip:off") {
+                    SetPip(message == "inner:pip:on");
+                    return;
+                }
                 if (message == null || DesktopMessage(message) || ApplyTheme(message)) return;
                 string text = Feedback.Alert(message);
                 if (text == null) return;
@@ -220,6 +227,7 @@ internal sealed partial class InnerWindow : Form {
                 if (alerts == null) return;
                 alerts.ShowBalloonTip(5000, "Inner Circle", text, ToolTipIcon.Info);
             };
+            core.ProcessFailed += delegate { if (web == view) SetPip(false); };
             core.Settings.IsPasswordAutosaveEnabled = false;
             core.Settings.IsGeneralAutofillEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
@@ -231,6 +239,7 @@ internal sealed partial class InnerWindow : Form {
             core.NavigationStarting += (s,e) => {
                 blocked = !Origin.Allows(origin,e.Uri);
                 if (blocked) e.Cancel = true;
+                else SetPip(false);
                 else ClearCards();
             };
             core.NavigationCompleted += async (s,e) => {

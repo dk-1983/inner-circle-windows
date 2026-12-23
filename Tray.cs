@@ -55,7 +55,12 @@ internal sealed partial class InnerWindow {
 
     void SessionChanged(object sender, Microsoft.Win32.SessionSwitchEventArgs args) {
         if (!IsHandleCreated || IsDisposed) return;
-        try { BeginInvoke(new Action(ClearCards)); }
+        try { BeginInvoke(new Action(delegate {
+            ClearCards();
+            if (args.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) pipLocked = true;
+            if (args.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) pipLocked = false;
+            UpdatePip();
+        })); }
         catch (InvalidOperationException) { }
     }
 
@@ -94,6 +99,7 @@ internal sealed partial class InnerWindow {
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e) {
+        if (exiting || !closeToTray || e.CloseReason != CloseReason.UserClosing) SetPip(false);
         if (!smoke && !exiting && closeToTray && e.CloseReason == CloseReason.UserClosing) {
             e.Cancel = true;
             Hide();
