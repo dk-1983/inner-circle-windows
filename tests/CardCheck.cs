@@ -10,6 +10,13 @@ internal static class CardCheck {
             if(DesktopCard.Parse(value+"invalid",paper,Color.White,icon,true,96)!=null ||
                DesktopCard.Parse(value.Replace(key,"bad"),paper,Color.White,icon,true,96)!=null ||
                DesktopCard.Parse(value.Replace("Файл","bad\nname"),paper,Color.White,icon,true,96)!=null)return 1;
+            foreach (string kind in new [] { "device.approval", "retention.request" }) {
+                string request = "inner:card\n"+key+"\n"+kind+"\n\nRequest\n";
+                using (var card = DesktopCard.Parse(request,paper,Color.White,icon,false,96)) {
+                    if (card == null || card.Key != key) return 1;
+                }
+                if (DesktopCard.Parse(value.Replace("message",kind),paper,Color.White,icon,false,96)!=null) return 1;
+            }
             string preview=Environment.GetEnvironmentVariable("IC_PREVIEW");
             if(preview!=null && File.Exists(Path.Combine(preview,"test-avatar.png")))
                 value=value.Replace("Алексей Волков","Inner Bot")+Convert.ToBase64String(File.ReadAllBytes(Path.Combine(preview,"test-avatar.png")));

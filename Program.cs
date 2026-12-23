@@ -203,7 +203,7 @@ internal sealed partial class InnerWindow : Form {
             if (view != web || IsDisposed) return;
             var core = view.CoreWebView2;
             // Routing hint only. The server independently verifies mobile proofs.
-            core.Settings.UserAgent += " InnerCircleWindows/2 InnerCircleCards/1";
+            core.Settings.UserAgent += " InnerCircleWindows/2 InnerCircleCards/1 InnerCircleEvents/2";
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.IsWebMessageEnabled = true;
             core.WebMessageReceived += (s,e) => {

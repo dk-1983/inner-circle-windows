@@ -69,8 +69,11 @@ internal sealed class DesktopCard : Form {
         string[] fields=value.Split('\n');
         Guid id;
         if (fields.Length!=6 || fields[0]!="inner:card" || !Guid.TryParseExact(fields[1],"D",out id)
-            || (fields[2]!="message" && fields[2]!="call") || fields[3].Length>120 || fields[4].Length>280
+            || fields[3].Length>120 || fields[4].Length>280
             || fields[4].Length==0 || fields[5].Length>54000) return null;
+        bool service = fields[2]=="device.approval" || fields[2]=="retention.request";
+        if (service ? fields[3].Length!=0 || fields[5].Length!=0
+                    : fields[2]!="message" && fields[2]!="call") return null;
         foreach (char ch in fields[3]+fields[4])
             if (Char.IsControl(ch) || Char.GetUnicodeCategory(ch)==UnicodeCategory.Format && ch!='\u200d') return null;
         Bitmap photo=null;
