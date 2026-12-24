@@ -7,7 +7,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2026.12.9.0")]
+[assembly: System.Reflection.AssemblyVersion("2026.12.10.0")]
 [assembly: System.Reflection.AssemblyProduct("Inner Circle")]
 
 internal sealed partial class InnerWindow : Form {
@@ -97,7 +97,7 @@ internal sealed partial class InnerWindow : Form {
     internal InnerWindow(string path, bool test, bool silent = false) {
         root = path;
         smoke = test;
-        Text = "Inner Circle  ·  2026.12.9";
+        Text = "Inner Circle  ·  2026.12.10";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         SuspendLayout();
@@ -213,7 +213,7 @@ internal sealed partial class InnerWindow : Form {
         connectedOrigin = null;
         web = null;
         if (old != null) old.Dispose();
-        Text = "Inner Circle  ·  2026.12.9";
+        Text = "Inner Circle  ·  2026.12.10";
         header.Visible = false;
         CenterCard();
         card.Visible = recovery.Enabled = connect.Enabled = address.Enabled = true;
@@ -310,7 +310,7 @@ internal sealed partial class InnerWindow : Form {
                 try { File.WriteAllText(Path.Combine(root,"server.txt"),origin); }
                 catch (IOException) { Reset(Notice.Profile); return; }
                 catch (UnauthorizedAccessException) { Reset(Notice.Profile); return; }
-                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.9";
+                Text = "Inner Circle  ·  " + origin + "  ·  2026.12.10";
                 card.Visible = false;
                 loaded = header.Visible = view.Visible = true;
                 view.Focus();
