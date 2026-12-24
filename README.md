@@ -2,6 +2,8 @@
 
 # Inner Circle for Windows
 
+Incoming calls can refresh the caller name and photo in the same notification while it is visible. A late profile never reopens a dismissed card or extends its timeout. Private previews keep the generic call label.
+
 Both executables embed the Inner Circle mark in 11 sizes from 16 to 256 pixels. The build checks each icon frame. Check the taskbar and notification area at 100%, 125%, 150% and 200% scaling.
 
 Version 2026.12.7 · Windows 10/11 x64 · .NET Framework 4.8 and Microsoft Edge WebView2 Runtime

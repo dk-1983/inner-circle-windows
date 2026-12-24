@@ -30,11 +30,20 @@ internal sealed partial class InnerWindow {
             if (match != null) match.Close();
             return true;
         }
-        if (!message.StartsWith("inner:card\n",StringComparison.Ordinal)) return false;
+        bool refresh = message.StartsWith("inner:refresh\n",StringComparison.Ordinal);
+        if (refresh) message = "inner:card" + message.Substring("inner:refresh".Length);
+        else if (!message.StartsWith("inner:card\n",StringComparison.Ordinal)) return false;
         int state;
         if (SHQueryUserNotificationState(out state) != 0 || state != 5) return true;
         var item = DesktopCard.Parse(message, header.BackColor,header.ForeColor,Icon,ru,DeviceDpi);
         if (item == null) return true;
+        if (refresh) {
+            using (item) {
+                var existing = cards.Find(c => c.Key == item.Key);
+                if (existing != null) existing.RefreshCaller(item);
+            }
+            return true;
+        }
         var owner = web;
         item.OpenChat = delegate {
             if (web == null || web != owner || web.CoreWebView2 == null || IsDisposed) return;
@@ -54,9 +63,22 @@ internal sealed class DesktopCard : Form {
     internal readonly string Key;
     internal Action OpenChat;
     readonly Timer expiry = new Timer { Interval=8000 };
-    readonly string title, body, stamp;
+    readonly string body, stamp, kind;
+    string title;
     readonly Icon mark;
-    readonly Bitmap avatar;
+    Bitmap avatar;
+    internal bool RefreshCaller(DesktopCard source) {
+        if (IsDisposed || kind!="call" || source.kind!=kind || Key!=source.Key) return false;
+        title=source.title;
+        if (source.avatar!=null) {
+            if (avatar!=null) avatar.Dispose();
+            avatar=source.avatar;
+            source.avatar=null;
+        }
+        AccessibleName="Inner Circle · "+title+" · "+body;
+        Invalidate();
+        return true;
+    }
     readonly int dpi;
     readonly Button dismiss;
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -91,7 +113,7 @@ internal sealed class DesktopCard : Form {
     int Px(int n) { return (int)Math.Round(n*dpi/96.0); }
     DesktopCard(string[] fields,Bitmap image,Color paper,Color ink,Icon icon,bool ru,int resolution) {
         dpi=resolution;
-        avatar=image; mark=icon; Key=fields[1];
+        avatar=image; mark=icon; Key=fields[1]; kind=fields[2];
         title=fields[3].Length==0?"Inner Circle":fields[3]; body=fields[4];
         stamp=DateTime.Now.ToString("HH:mm");
         FormBorderStyle=FormBorderStyle.None; StartPosition=FormStartPosition.Manual;

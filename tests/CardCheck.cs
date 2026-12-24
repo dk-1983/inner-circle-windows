@@ -10,6 +10,16 @@ internal static class CardCheck {
             if(DesktopCard.Parse(value+"invalid",paper,Color.White,icon,true,96)!=null ||
                DesktopCard.Parse(value.Replace(key,"bad"),paper,Color.White,icon,true,96)!=null ||
                DesktopCard.Parse(value.Replace("Файл","bad\nname"),paper,Color.White,icon,true,96)!=null)return 1;
+            string call="inner:card\n"+key+"\ncall\n\nIncoming\n";
+            using(var first=DesktopCard.Parse(call,paper,Color.White,icon,true,96))
+            using(var late=DesktopCard.Parse(call.Replace("\n\nIncoming","\nCaller\nIncoming"),paper,Color.White,icon,true,96))
+            using(var other=DesktopCard.Parse(call.Replace(key,Guid.NewGuid().ToString()),paper,Color.White,icon,true,96))
+            using(var text=DesktopCard.Parse(value,paper,Color.White,icon,true,96)) {
+                if(first.RefreshCaller(other)||first.RefreshCaller(text)||!first.RefreshCaller(late)||
+                   !first.AccessibleName.Contains("Caller"))return 3;
+                first.Dispose();
+                if(first.RefreshCaller(late))return 4;
+            }
             foreach (string kind in new [] { "device.approval", "retention.request" }) {
                 string request = "inner:card\n"+key+"\n"+kind+"\n\nRequest\n";
                 using (var card = DesktopCard.Parse(request,paper,Color.White,icon,false,96)) {
