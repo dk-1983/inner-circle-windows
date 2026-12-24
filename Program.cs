@@ -23,6 +23,33 @@ internal sealed partial class InnerWindow : Form {
     readonly bool smoke;
     WebView2 web;
 
+    string pendingContact;
+    string connectedOrigin;
+
+    void DeliverContact() {
+        var core = web == null ? null : web.CoreWebView2;
+        if (core == null || connectedOrigin == null || !Origin.Contact(pendingContact) ||
+            !Origin.Allows(connectedOrigin,core.Source)) return;
+        string link = pendingContact;
+        pendingContact = null;
+        if (!link.StartsWith("innercircle://" + new Uri(connectedOrigin).Authority + "/contact/",StringComparison.Ordinal)) return;
+        // The allowlist excludes quotes, escapes, query strings and fragments.
+        core.ExecuteScriptAsync("window.innerContactLink?.('" + link + "')");
+    }
+
+    void ReceiveContact(System.IO.MemoryMappedFiles.MemoryMappedViewAccessor inbox) {
+        int length = inbox.ReadInt32(0);
+        if (length < 1 || length > 350) return;
+        byte[] bytes = new byte[length];
+        inbox.ReadArray(4,bytes,0,length);
+        inbox.Write(0,0);
+        string link = System.Text.Encoding.ASCII.GetString(bytes);
+        if (Origin.Contact(link)) {
+            pendingContact = link;
+            DeliverContact();
+        }
+    }
+
     [STAThread]
     static int Main(string[] args) {
         Application.EnableVisualStyles();
@@ -40,15 +67,24 @@ internal sealed partial class InnerWindow : Form {
         }
         bool first;
         string name = @"Local\InnerCircle.Desktop." + System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+        string contact = args.Length == 1 && Origin.Contact(args[0]) ? args[0] : null;
+        using (var map = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateOrOpen(name+".Contact", 512))
+        using (var inbox = map.CreateViewAccessor())
         using (var wake = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, name, out first)) {
             if (!first) {
+                if (contact != null) {
+                    var bytes = System.Text.Encoding.ASCII.GetBytes(contact);
+                    inbox.WriteArray(4,bytes,0,bytes.Length);
+                    inbox.Write(0,bytes.Length);
+                }
                 if (!silent) wake.Set();
                 return 0;
             }
             using (var window = new InnerWindow(path, false, silent)) {
+                window.pendingContact = contact;
                 var handle = window.Handle;
                 var registration = System.Threading.ThreadPool.RegisterWaitForSingleObject(wake, delegate {
-                    try { window.BeginInvoke(new Action(window.RestoreWindow)); }
+                    try { window.BeginInvoke(new Action(delegate { window.RestoreWindow(); window.ReceiveContact(inbox); })); }
                     catch (InvalidOperationException) { /* Already closing. */ }
                 }, null, -1, false);
                 try { Application.Run(window); }
@@ -150,6 +186,7 @@ internal sealed partial class InnerWindow : Form {
             if (Width > area.Width || Height > area.Height) WindowState = FormWindowState.Maximized;
             address.Focus();
             address.SelectAll();
+            if (pendingContact != null && rememberServer) OpenServer();
             if (smoke) {
                 Environment.ExitCode = 1;
                 Opacity = 0;
@@ -173,6 +210,7 @@ internal sealed partial class InnerWindow : Form {
         if (background && notice == Notice.Offline) reconnect.Start();
         var old = web;
         ClearCards();
+        connectedOrigin = null;
         web = null;
         if (old != null) old.Dispose();
         Text = "Inner Circle  ·  2026.12.9";
@@ -249,6 +287,10 @@ internal sealed partial class InnerWindow : Form {
                     return;
                 }
                 if (!Origin.Allows(origin,core.Source)) { Reset(Notice.Blocked); return; }
+                if (!recover) {
+                    connectedOrigin = origin;
+                    DeliverContact();
+                }
                 try { await core.ExecuteScriptAsync(ObserveTheme); }
                 catch (Exception) { if (smoke) Close(); }
                 if (view != web || IsDisposed) return;

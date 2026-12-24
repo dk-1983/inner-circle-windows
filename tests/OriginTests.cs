@@ -6,6 +6,9 @@ class OriginTests {
         if (!ok) throw new Exception("Origin policy failed at " + index);
     }
     static void Main() {
+        string contact = "innercircle://chat.example:8443/contact/anna";
+        Check(Origin.Contact(contact));
+        foreach (string suffix in new[]{"#key=x", "?contact=bob", "/extra", "'", "\n"}) Check(!Origin.Contact(contact + suffix));
         string origin = Origin.Parse(" HTTPS://INNER.example:443/ ");
         Check(origin == "https://inner.example");
         Check(Origin.Parse("inner.example") == origin);

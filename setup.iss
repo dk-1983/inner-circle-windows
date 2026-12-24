@@ -1,4 +1,4 @@
-﻿#define AppVersion GetFileVersion("bin\InnerCircle.exe")
+#define AppVersion GetFileVersion("bin\InnerCircle.exe")
 [Setup]
 AppId=4vrs.InnerCircle
 AppName=Inner Circle
@@ -46,6 +46,9 @@ Source: "bin\WebView2-*.txt"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{userprograms}\Inner Circle"; Filename: "{app}\InnerCircle.exe"
 
 [Registry]
+Root: HKCU; Subkey: "Software\Classes\innercircle"; ValueType: string; ValueName: ""; ValueData: "URL:Inner Circle"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\innercircle"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\innercircle\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\InnerCircle.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "InnerCircle"; ValueData: """{app}\InnerCircle.exe"" --background"; Tasks: startup; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "InnerCircle"; Tasks: not startup; Flags: deletevalue uninsdeletevalue
 

@@ -1,5 +1,7 @@
 ![Inner Circle for Windows by 4vrs](pictures/inner-circle-windows.png)
 
+**Contact links.** Open a public `?contact=login` link and choose Open in Inner. Use the installer to register the protocol for your Windows account. The portable client supports pasting the link into search. Sign in to the matching server and confirm the login. The `innercircle://host/contact/login` handler never changes your server or accepts keys. If unavailable, continue in the browser or paste the link in Inner search. The scanner beside search also accepts profile QR codes. These actions require the updated server web client.
+
 # Inner Circle for Windows
 
 Incoming calls can refresh the caller name and photo in the same notification while it is visible. A late profile never reopens a dismissed card or extends its timeout. Private previews keep the generic call label.

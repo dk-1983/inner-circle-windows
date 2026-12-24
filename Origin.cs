@@ -3,6 +3,10 @@ using System.Security.Cryptography;
 using System.Text;
 
 internal static class Origin {
+    internal static bool Contact(string link) {
+        return !String.IsNullOrEmpty(link) && link.Length <= 350 &&
+            System.Text.RegularExpressions.Regex.IsMatch(link, @"\Ainnercircle://[a-z0-9.-]+(:[0-9]{1,5})?/contact/[a-z0-9][a-z0-9_.-]{2,31}\z");
+    }
     internal static string Parse(string input) {
         string raw = (input ?? "").Trim();
         if (raw.Length == 0 || raw.Length > 512 || raw.IndexOfAny("\\%?#@".ToCharArray()) >= 0)
